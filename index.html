@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Implementation</title>
+    <style>
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Live Location Tracker</h1>
+    <button onclick="startTracking()">Start Tracking</button>
+    <button onclick="stopTracking()">Stop Tracking</button>
+    <hr />
+
+    <div id="formSection">
+        <h1>User Registration</h1>
+        <input type="text" id="userName" placeholder="Name">
+        <input type="email" id="userEmail" placeholder="Email">
+        <button id="submitUser">Submit</button>
+    </div>
+
+    <div id="tableSection" class="hidden">
+        <h1>User List</h1>
+        <table id="userTable">
+            <thead>
+                <tr><th>Name</th><th>Email</th><th>Action</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <br>
+        <button id="backToForm">Back to Form</button>
+    </div>
+    <hr />
+
+    <h1>Worker Operations</h1>
+    <button id="calcBtn">Run Calc Worker</button>
+    <button id="fetchBtn">Run Fetch Worker</button>
+
+    <script>
+        // --- TASK 1: Live Location ---
+        let watchId;
+        function startTracking() {
+            if (navigator.geolocation) {
+                watchId = navigator.geolocation.watchPosition(showLivePos, showError);
+            }
+        }
+        function stopTracking() {
+            navigator.geolocation.clearWatch(watchId);
+            alert("Tracking Stopped");
+        }
+        function showLivePos(e) {
+            let lat = e.coords.latitude;
+            let lon = e.coords.longitude;
+            // Open/Update map in the same tab
+            window.location.href = `https://www.google.com/maps?q=${lat},${lon}`;
+        }
+        function showError(e) { console.error(e.message); }
+
+        // --- TASK 2: User Management ---
+        let users = JSON.parse(localStorage.getItem("users")) || [];
+        const formSec = document.getElementById("formSection");
+        const tableSec = document.getElementById("tableSection");
+        const tbody = document.querySelector("#userTable tbody");
+
+        document.getElementById("submitUser").onclick = function() {
+            let name = document.getElementById("userName").value;
+            let email = document.getElementById("userEmail").value;
+            users.push({ name, email });
+            localStorage.setItem("users", JSON.stringify(users));
+            displayTable();
+        };
+
+        function displayTable() {
+            formSec.classList.add("hidden");
+            tableSec.classList.remove("hidden");
+            tbody.innerHTML = "";
+            users.forEach((user, index) => {
+                tbody.innerHTML += `<tr>
+                    <td>${user.name}</td>
+                    <td>${user.email}</td>
+                    <td><button onclick="deleteUser(${index})">Delete</button></td>
+                </tr>`;
+            });
+        }
+
+        function deleteUser(index) {
+            users.splice(index, 1);
+            localStorage.setItem("users", JSON.stringify(users));
+            displayTable();
+        }
+
+        document.getElementById("backToForm").onclick = () => {
+            tableSec.classList.add("hidden");
+            formSec.classList.remove("hidden");
+        };
+
+        // --- TASK 3: Two Workers ---
+        const calcWorker = new Worker("calcWorker.js");
+        const fetchWorker = new Worker("fetchWorker.js");
+
+        document.getElementById("calcBtn").onclick = () => calcWorker.postMessage("");
+        document.getElementById("fetchBtn").onclick = () => fetchWorker.postMessage("");
+
+        calcWorker.onmessage = (e) => alert("Calculation Result: " + e.data);
+        fetchWorker.onmessage = (e) => {
+            console.log("Fetched Data:", e.data);
+            alert("Data fetched successfully (check console)");
+        };
+    </script>
+</body>
+</html>
